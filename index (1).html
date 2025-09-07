@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>رفيق — تطبيق إسلامي شامل (PWA)</title>
+  <meta name="theme-color" content="#10b981" />
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://api.quran.com">
+  <link rel="preconnect" href="https://cdn.islamic.network">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header glass">
+    <div class="brand">
+      <div class="logo">ر</div>
+      <div class="titles">
+        <h1>رفيق</h1>
+        <small>تطبيق إسلامي شامل — تصميم متقدّم + أوفلاين</small>
+      </div>
+    </div>
+    <nav class="top-actions">
+      <span id="offlineDot" class="dot" title="حالة الاتصال"></span>
+      <button id="installBtn" class="btn ghost" title="تثبيت التطبيق">📲</button>
+      <button id="themeToggle" class="btn ghost" title="الوضع الليلي">🌓</button>
+      <button id="logoutBtn" class="btn ghost" title="خروج">🚪</button>
+    </nav>
+  </header>
+
+  <!-- Auth -->
+  <section id="auth" class="section card auth">
+    <h2>تسجيل الدخول</h2>
+    <form id="authForm" class="grid3">
+      <label>الاسم<br><input id="name" placeholder="اختياري" /></label>
+      <label>البريد الإلكتروني<br><input id="email" type="email" placeholder="name@email.com" required /></label>
+      <label>رقم الهاتف<br><input id="phone" type="tel" placeholder="05xxxxxxxx" /></label>
+      <label>كلمة مرور<br><input id="pass" type="password" placeholder="••••••••" required /></label>
+      <label>رمز ملكي (اختياري)<br><input id="royalCode" placeholder="7777" /></label>
+      <button class="btn primary full" type="submit">دخول</button>
+    </form>
+    <p class="muted">المطور: ليث النسر — سوريا</p>
+  </section>
+
+  <!-- App Shell + Router -->
+  <main id="app" hidden>
+    <aside class="sidebar card">
+      <div class="user-slot">
+        <div id="userBadge" class="badge"></div>
+        <div class="muted small" id="storageInfo">—</div>
+      </div>
+      <ul class="nav">
+        <li><a href="#/home" class="active">الرئيسية</a></li>
+        <li><a href="#/reader">القارئ والتفسير</a></li>
+        <li><a href="#/assistant">المساعد الذكي</a></li>
+        <li><a href="#/focus">التركيز والتسبيح</a></li>
+        <li><a href="#/prayer">الصلاة والقبلة</a></li>
+        <li><a href="#/hadith">الأحاديث</a></li>
+        <li><a href="#/groups">المجموعات</a></li>
+        <li><a href="#/donate">التبرعات</a></li>
+        <li><a href="#/kids">وضع الأطفال</a></li>
+        <li><a href="#/zakat">حاسبة الزكاة</a></li>
+        <li><a href="#/settings">الإعدادات</a></li>
+      </ul>
+    </aside>
+
+    <section class="content">
+      <!-- HOME -->
+      <section id="view-home" class="view active">
+        <div class="hero glass">
+          <div>
+            <h2>قراءة | فهم | حفظ — في تطبيق واحد</h2>
+            <p>قارئ قرآن متقدّم، تفاسير مختصرة، ترجمات، مساعد ذكي، وضع أطفال، مواقيت وصلاة، قبلة AR، مكتبة أحاديث، تبرعات، تسبيح، مجموعات، إنجازات، وحاسبة زكاة — مع دعم أوفلاين.</p>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="num" id="kpi-read">0</div><div class="lbl">آيات اليوم</div></div>
+            <div class="kpi"><div class="num" id="kpi-kids">0</div><div class="lbl">نقاط الأطفال</div></div>
+          </div>
+        </div>
+        <div class="section grid3">
+          <div class="card">
+            <h3>محتوى مقترح</h3>
+            <ul id="recoList" class="list"></ul>
+          </div>
+          <div class="card">
+            <h3>الإنجازات</h3>
+            <ul id="achievements" class="chips"></ul>
+          </div>
+          <div class="card">
+            <h3>مفضلاتك</h3>
+            <ul id="favList" class="list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- READER -->
+      <section id="view-reader" class="view">
+        <div class="section card">
+          <h3>القارئ الصوتي</h3>
+          <div class="grid4">
+            <label>السورة
+              <select id="surahSelect"></select>
+            </label>
+            <label>الآية
+              <input id="ayahInput" type="number" min="1" value="1" />
+            </label>
+            <label>القارئ
+              <select id="reciterSelect"></select>
+            </label>
+            <label>السرعة <span id="speedVal">1.0×</span>
+              <input id="speed" type="range" min="0.5" max="2" step="0.1" value="1" />
+            </label>
+          </div>
+          <div class="audio-bar">
+            <button id="playBtn" class="btn primary">▶️ تشغيل</button>
+            <button id="pauseBtn" class="btn">⏸️ إيقاف</button>
+            <button id="downloadBtn" class="btn">⬇️ تنزيل السورة</button>
+            <audio id="player" controls class="full" preload="none"></audio>
+          </div>
+        </div>
+        <div class="section grid2">
+          <div class="card" id="ayahCard">
+            <h3>الآية المختارة</h3>
+            <div class="grid3 tight">
+              <label>المترجم
+                <select id="translationSelect">
+                  <option value="en">English</option>
+                  <option value="tr">Türkçe</option>
+                  <option value="fr">Français</option>
+                </select>
+              </label>
+              <button id="loadAyah" class="btn">تحميل الآية</button>
+              <button id="favAyah" class="btn ghost">⭐ مفضلة</button>
+            </div>
+            <div id="ayahArabic" class="ayah ar"></div>
+            <div id="ayahTrans" class="ayah tr"></div>
+            <details class="details">
+              <summary>تفسير مختصر</summary>
+              <div id="ayahTafsir" class="tafseer"></div>
+            </details>
+          </div>
+          <div class="card">
+            <h3>تنزيل مقاطع فردية (Offline)</h3>
+            <div class="grid3 tight">
+              <label>من الآية<input id="dlFrom" type="number" min="1" value="1"></label>
+              <label>إلى الآية<input id="dlTo" type="number" min="1" value="7"></label>
+              <button id="dlRange" class="btn">تنزيل المدى</button>
+            </div>
+            <ul id="dlList" class="list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ASSISTANT -->
+      <section id="view-assistant" class="view">
+        <div class="section card">
+          <h3>المساعد الذكي</h3>
+          <div class="grid2 tight">
+            <button id="voiceToggle" class="btn primary">🎙️ ابدأ الاستماع</button>
+            <div class="muted small">جرّب: "اشرح الآية"، "ابدأ جلسة حفظ"، "شغّل التلاوة"…</div>
+          </div>
+          <ul id="voiceLog" class="log"></ul>
+        </div>
+      </section>
+
+      <!-- FOCUS -->
+      <section id="view-focus" class="view">
+        <div class="section grid3">
+          <div class="card" id="pomodoro">
+            <h3>منظّم وقت (Pomodoro)</h3>
+            <div class="grid2 tight">
+              <label>الدقائق
+                <input id="pomMins" type="number" min="5" value="25" />
+              </label>
+              <button id="pomStart" class="btn">ابدأ</button>
+            </div>
+            <div id="pomTimer" class="timer">00:00</div>
+          </div>
+          <div class="card">
+            <h3>عدّاد تسبيح</h3>
+            <div class="grid2 tight">
+              <input id="zkrText" value="سبحان الله" />
+              <button id="tasbeehReset" class="btn">تصفير</button>
+            </div>
+            <button id="tasbeehBtn" class="tasbih">0</button>
+          </div>
+          <div class="card">
+            <h3>الإنجازات والتقدم</h3>
+            <div class="muted small">قراءة اليوم: <b id="readToday">0</b> آية</div>
+            <ul id="achievements2" class="chips"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRAYER/QIBLA -->
+      <section id="view-prayer" class="view">
+        <div class="section grid2">
+          <div class="card">
+            <h3>مواقيت الصلاة</h3>
+            <div id="prayerTimes" class="times grid5"></div>
+          </div>
+          <div class="card">
+            <h3>خريطة المساجد القريبة</h3>
+            <iframe id="mosqueMap" class="map" loading="lazy"></iframe>
+          </div>
+        </div>
+        <div class="section card">
+          <h3>القبلة (AR)</h3>
+          <div class="qibla">
+            <video id="cam" playsinline muted></video>
+            <div class="overlay">
+              <div class="compass"><span id="bearing">—</span>°</div>
+              <div class="arrow" id="qiblaArrow">🡩</div>
+            </div>
+          </div>
+          <div class="grid2 tight">
+            <button id="startCam" class="btn">تشغيل الكاميرا</button>
+            <div class="muted small">يحتاج إذن حركة/كاميرا</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HADITH -->
+      <section id="view-hadith" class="view">
+        <div class="section card">
+          <h3>مكتبة الأحاديث</h3>
+          <div class="grid3 tight">
+            <input id="hadithQuery" placeholder="ابحث في النص أو الكتاب…" />
+            <button id="hadithSearch" class="btn">بحث</button>
+            <button id="hadithReset" class="btn ghost">إعادة</button>
+          </div>
+          <ul id="hadithList" class="list"></ul>
+        </div>
+      </section>
+
+      <!-- GROUPS/DONATE/KIDS/ZAKAT -->
+      <section id="view-groups" class="view">
+        <div class="section card">
+          <h3>مجموعات الحفظ</h3>
+          <div class="grid3 tight">
+            <input id="groupName" placeholder="اسم المجموعة" />
+            <button id="groupCreate" class="btn">إنشاء</button>
+            <button id="groupsClear" class="btn ghost">حذف الكل</button>
+          </div>
+          <ul id="groupList" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-donate" class="view">
+        <div class="section card">
+          <h3>التبرعات والصدقات</h3>
+          <div class="grid3 tight">
+            <input id="donateSum" type="number" value="50" />
+            <select id="donateProvider">
+              <option value="stripe">Stripe</option>
+              <option value="iyzico">iyzico</option>
+              <option value="paypal">PayPal</option>
+            </select>
+            <button id="donateBtn" class="btn">تبرّع الآن</button>
+          </div>
+          <p class="muted small">سجّل التبرعات محفوظ محليًا. استبدل رابط الدفع لاحقًا.</p>
+          <ul id="donationsLog" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-kids" class="view">
+        <div class="section card">
+          <h3>وضع الأطفال</h3>
+          <div class="grid3 tight">
+            <button id="kidsToggle" class="btn">تفعيل/إلغاء</button>
+            <button id="kidsReset" class="btn ghost">تصفير النقاط</button>
+            <div class="badge" id="kidsPts">0</div>
+          </div>
+          <div id="kidsWrap" class="kids" hidden>
+            <h4>لعبة بطاقات الأذكار</h4>
+            <div id="kidsGame" class="cards"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-zakat" class="view">
+        <div class="section card">
+          <h3>حاسبة الزكاة</h3>
+          <div class="grid4">
+            <label>الذهب (غرام 24)
+              <input id="goldAmount" type="number" min="0" value="0" />
+            </label>
+            <label>المال السائل (USD)
+              <input id="cashAmount" type="number" min="0" value="0" />
+            </label>
+            <label>الديون لك
+              <input id="receivables" type="number" min="0" value="0" />
+            </label>
+            <label>الديون عليك
+              <input id="payables" type="number" min="0" value="0" />
+            </label>
+          </div>
+          <div class="grid3 tight">
+            <label>سعر غرام الذهب 24 (USD)
+              <input id="goldPrice" type="number" min="1" value="70" />
+            </label>
+            <label>نصاب الذهب (85غ)
+              <input id="nisab" type="number" min="1" value="85" />
+            </label>
+            <button id="calcZakat" class="btn primary">احسب الزكاة</button>
+          </div>
+          <div class="ayah tr" id="zakatResult">—</div>
+          <small class="muted">تنبيه: النتائج تقريبية إرشادية وليست فتوى — راجع جهة موثوقة عند الحاجة.</small>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="section card">
+          <h3>الإعدادات</h3>
+          <div class="grid4">
+            <label>الثيم
+              <select id="themeSelect">
+                <option value="andalusi">أندلسي</option>
+                <option value="modern" selected>حديث</option>
+                <option value="minimal">بسيط</option>
+              </select>
+            </label>
+            <label>لغة الواجهة
+              <select id="uiLang">
+                <option value="ar">العربية</option>
+                <option value="en">English</option>
+                <option value="tr">Türkçe</option>
+              </select>
+            </label>
+            <label>مزامنة
+              <select id="syncMode">
+                <option value="local">محلي</option>
+                <option value="cloud">سحابي (قريبًا)</option>
+              </select>
+            </label>
+            <label>الخصوصية
+              <select id="privacyLevel">
+                <option value="std">قياسي</option>
+                <option value="strict">صارم</option>
+              </select>
+            </label>
+          </div>
+          <div class="muted small">كل البيانات محفوظة محليًا. للمزامنة السحابية نضيف مزوّد لاحقًا.</div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        بإتقان من ليث النسر — <span id="year"></span> — رفيق — تصميم متقدّم ووظائف كاملة.
+      </footer>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
